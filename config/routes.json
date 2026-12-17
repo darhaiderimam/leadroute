@@ -1,0 +1,41 @@
+[
+  {
+    "name": "paid-search",
+    "match": {
+      "source": "google",
+      "campaign": "brand-*"
+    },
+    "destinations": [
+      "https://httpbin.org/post"
+    ]
+  },
+  {
+    "name": "meta-leads",
+    "match": {
+      "source": "meta"
+    },
+    "destinations": [
+      "https://httpbin.org/post",
+      "https://httpbin.org/anything"
+    ]
+  },
+  {
+    "name": "newsletter",
+    "match": {
+      "source": "newsletter",
+      "campaign": "*"
+    },
+    "destinations": [
+      "https://httpbin.org/post"
+    ]
+  },
+  {
+    "name": "default",
+    "match": {
+      "source": "*"
+    },
+    "destinations": [
+      "https://httpbin.org/post"
+    ]
+  }
+]

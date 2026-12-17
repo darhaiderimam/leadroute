@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.github
+storage/logs/*
+storage/rate-limit/*
+storage/fingerprints/*
+!.gitkeep
+.env
+*.md
+coverage
+npm-debug.log*
+Dockerfile
+docker-compose.yml

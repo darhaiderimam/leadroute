@@ -1,0 +1,27 @@
+{
+  "name": "leadroute",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Spam-safe lead intake that routes qualified leads to CRM webhooks — marketing ops, not a form builder.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev -p 8093",
+    "build": "next build",
+    "start": "next start -p 8093",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "ioredis": "^5.4.2",
+    "next": "^14.2.21",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.10",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,194 @@
+openapi: 3.0.3
+info:
+  title: LeadRoute API
+  description: |
+    Spam-safe lead intake for marketing ops. Accepts leads, applies spam layers,
+    matches routing rules, and delivers to CRM/webhook destinations.
+  version: 1.0.0
+  contact:
+    name: Imam Haider
+    url: https://github.com/darhaiderimam
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:8093
+    description: Local Docker Compose / Next.js
+
+paths:
+  /api/health:
+    get:
+      summary: Health probe
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: Service degraded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
+  /api/leads:
+    post:
+      summary: Accept a lead
+      description: |
+        Validates the payload, runs spam layers (honeypot, rate limit, disposable email,
+        duplicate fingerprint), selects a route, and delivers to webhook destinations.
+        When `DRY_RUN=1`, deliveries are logged without outbound HTTP calls.
+      operationId: createLead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadInput"
+            example:
+              name: Alex Rivera
+              email: alex@example.com
+              phone: "+15551234567"
+              source: google
+              campaign: brand-q1
+              utm_source: google
+              utm_medium: cpc
+              utm_campaign: brand-q1
+              message: Interested in a demo
+              metadata:
+                landing: /pricing
+              website_url: ""
+      responses:
+        "202":
+          description: Lead accepted and routed
+          headers:
+            X-RateLimit-Limit:
+              schema: { type: integer }
+            X-RateLimit-Remaining:
+              schema: { type: integer }
+            X-RateLimit-Reset:
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeadAccepted"
+        "400":
+          description: Invalid JSON body
+        "409":
+          description: Duplicate lead within fingerprint window
+        "422":
+          description: Validation failed or spam rejected
+        "429":
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              schema: { type: integer }
+
+  /openapi.yaml:
+    get:
+      summary: OpenAPI document
+      operationId: getOpenApi
+      responses:
+        "200":
+          description: OpenAPI YAML
+          content:
+            application/yaml:
+              schema:
+                type: string
+
+components:
+  schemas:
+    LeadInput:
+      type: object
+      required: [name, email, source]
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          nullable: true
+        source:
+          type: string
+          maxLength: 100
+        campaign:
+          type: string
+          nullable: true
+        utm_source:
+          type: string
+        utm_medium:
+          type: string
+        utm_campaign:
+          type: string
+        utm_term:
+          type: string
+        utm_content:
+          type: string
+        message:
+          type: string
+          maxLength: 5000
+        metadata:
+          type: object
+          additionalProperties: true
+        website_url:
+          type: string
+          description: Honeypot — leave empty
+
+    LeadAccepted:
+      type: object
+      properties:
+        accepted:
+          type: boolean
+        lead_id:
+          type: string
+        dry_run:
+          type: boolean
+        route:
+          type: object
+          properties:
+            name: { type: string }
+            matched: { type: boolean }
+            destinations:
+              type: array
+              items: { type: string }
+        deliveries:
+          type: array
+          items:
+            type: object
+            properties:
+              url: { type: string, nullable: true }
+              status: { type: string }
+              http_code: { type: integer, nullable: true }
+              dry_run: { type: boolean }
+
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        service:
+          type: string
+        time:
+          type: string
+          format: date-time
+        dry_run:
+          type: boolean
+        redis:
+          type: object
+          properties:
+            configured: { type: boolean }
+            connected: { type: boolean }
+        storage:
+          type: object
+          properties:
+            logs_writable: { type: boolean }
+        routes:
+          type: integer
