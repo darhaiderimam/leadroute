@@ -31,6 +31,7 @@ export function AdminConsole({
   const [result, setResult] = useState<IntakeResult | null>(null);
   const [deliveries, setDeliveries] = useState(initialDeliveries);
   const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   function update(field: keyof FormState, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -39,18 +40,31 @@ export function AdminConsole({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setPending(true);
+    setError(null);
     try {
       const res = await fetch("/api/admin/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      const data = (await res.json()) as {
-        result: IntakeResult;
-        deliveries: DeliveryRecord[];
-      };
+      const data = (await res.json().catch(() => null)) as {
+        result?: IntakeResult;
+        deliveries?: DeliveryRecord[];
+        error?: string;
+        message?: string;
+      } | null;
+      if (!res.ok || !data?.result) {
+        setError(
+          data?.error ||
+            data?.message ||
+            `Request failed (HTTP ${res.status}). Check server logs.`
+        );
+        return;
+      }
       setResult(data.result);
-      setDeliveries(data.deliveries);
+      if (data.deliveries) setDeliveries(data.deliveries);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Request failed");
     } finally {
       setPending(false);
     }
@@ -68,6 +82,13 @@ export function AdminConsole({
         )}{" "}
         ({dryRun ? "logs only" : "live webhooks"}).
       </p>
+
+      {error && (
+        <div className="flash err">
+          <strong>Error</strong>
+          <div style={{ marginTop: "0.4rem" }}>{error}</div>
+        </div>
+      )}
 
       {result && (
         <div className={`flash ${result.ok ? "ok" : "err"}`}>
