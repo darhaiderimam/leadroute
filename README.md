@@ -21,6 +21,10 @@ Spam-safe lead intake for **marketing ops** — not a generic form builder. Acce
 - **Health** page + `GET /api/health`, OpenAPI at `/openapi.yaml`
 - **No database** — file storage + optional Redis for a simple Docker demo
 
+## Deploy on Vercel
+
+Import this GitHub repo in Vercel. Framework: **Next.js** (auto-detected). Build: `npm run build`. Leave `REDIS_HOST` unset unless you attach a Redis provider — spam limits fall back to memory/file.
+
 ## Quick start
 
 ```bash
