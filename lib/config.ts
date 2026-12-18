@@ -31,9 +31,19 @@ export function resolveRoutesFile(): string {
   return resolveFromRoot(...rel.split(/[/\\]/));
 }
 
+function defaultAppUrl(): string {
+  // Vercel sets VERCEL_URL automatically (no dashboard env needed).
+  const vercel = env("VERCEL_URL");
+  if (vercel) {
+    const host = vercel.replace(/^https?:\/\//, "");
+    return `https://${host}`;
+  }
+  return "http://localhost:8093";
+}
+
 export const appConfig = {
   appName: () => env("APP_NAME", "LeadRoute") ?? "LeadRoute",
-  appUrl: () => env("APP_URL", "http://localhost:8093") ?? "http://localhost:8093",
+  appUrl: () => env("APP_URL") ?? defaultAppUrl(),
   dryRun: () => envBool("DRY_RUN", true),
   rateLimit: () => envInt("RATE_LIMIT", 60),
   rateWindow: () => envInt("RATE_WINDOW", 60),
