@@ -6,8 +6,15 @@
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ed?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-black?logo=vercel&logoColor=white)](https://leadroute-two.vercel.app/)
 
 Spam-safe lead intake for **marketing ops** — not a generic form builder. Accept leads once, filter junk, match routing rules, and fan out to CRM/webhook destinations.
+
+## Live demo
+
+**https://leadroute-two.vercel.app/**
+
+![LeadRoute screenshot](docs/screenshot.png)
 
 ## Features
 

@@ -32,7 +32,12 @@ export function resolveRoutesFile(): string {
 }
 
 function defaultAppUrl(): string {
-  // Vercel sets VERCEL_URL automatically (no dashboard env needed).
+  // Prefer the stable production host over a per-deployment preview URL.
+  const production = env("VERCEL_PROJECT_PRODUCTION_URL");
+  if (production) {
+    const host = production.replace(/^https?:\/\//, "");
+    return `https://${host}`;
+  }
   const vercel = env("VERCEL_URL");
   if (vercel) {
     const host = vercel.replace(/^https?:\/\//, "");
