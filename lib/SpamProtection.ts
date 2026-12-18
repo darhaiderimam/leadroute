@@ -22,7 +22,10 @@ export class Honeypot {
 export class DisposableEmailBlocklist {
   private domains: Record<string, true> | null = null;
 
-  constructor(private readonly listPath: string) {}
+  constructor(
+    private readonly listPath: string,
+    private readonly bundled: string[] = [],
+  ) {}
 
   isBlocked(email: string): boolean {
     const normalized = email.trim().toLowerCase();
@@ -36,13 +39,23 @@ export class DisposableEmailBlocklist {
   private load(): Record<string, true> {
     if (this.domains) return this.domains;
     this.domains = {};
-    if (!fs.existsSync(this.listPath)) return this.domains;
 
-    const lines = fs.readFileSync(this.listPath, "utf8").split(/\r?\n/);
-    for (const raw of lines) {
-      const line = raw.trim().toLowerCase();
-      if (!line || line.startsWith("#")) continue;
-      this.domains[line] = true;
+    for (const d of this.bundled) {
+      const domain = d.trim().toLowerCase();
+      if (domain) this.domains[domain] = true;
+    }
+
+    try {
+      if (fs.existsSync(this.listPath)) {
+        const lines = fs.readFileSync(this.listPath, "utf8").split(/\r?\n/);
+        for (const raw of lines) {
+          const line = raw.trim().toLowerCase();
+          if (!line || line.startsWith("#")) continue;
+          this.domains[line] = true;
+        }
+      }
+    } catch {
+      /* bundled list is enough on serverless */
     }
     return this.domains;
   }
@@ -60,7 +73,11 @@ export class RateLimiter {
     private readonly windowSeconds: number,
     private readonly preferMemory = false,
   ) {
-    fs.mkdirSync(this.storageDir, { recursive: true });
+    try {
+      fs.mkdirSync(this.storageDir, { recursive: true });
+    } catch {
+      /* memory fallback */
+    }
   }
 
   async hit(key: string): Promise<RateLimitResult> {
@@ -167,7 +184,11 @@ export class DuplicateFingerprint {
     private readonly windowSeconds: number,
     private readonly preferMemory = false,
   ) {
-    fs.mkdirSync(this.storageDir, { recursive: true });
+    try {
+      fs.mkdirSync(this.storageDir, { recursive: true });
+    } catch {
+      /* memory fallback */
+    }
   }
 
   async isDuplicate(email: string, campaign: string | null): Promise<boolean> {
@@ -260,19 +281,24 @@ export class SpamProtection {
     rateWindow: number;
     duplicateWindow: number;
     preferMemory?: boolean;
+    bundledDisposableDomains?: string[];
   }) {
+    const preferMemory = options.preferMemory ?? false;
     this.honeypot = new Honeypot("website_url");
     this.rateLimiter = new RateLimiter(
       options.rateLimitDir,
       options.rateLimit,
       options.rateWindow,
-      options.preferMemory ?? false,
+      preferMemory,
     );
-    this.disposable = new DisposableEmailBlocklist(options.disposableListPath);
+    this.disposable = new DisposableEmailBlocklist(
+      options.disposableListPath,
+      options.bundledDisposableDomains ?? [],
+    );
     this.duplicates = new DuplicateFingerprint(
       options.fingerprintDir,
       options.duplicateWindow,
-      options.preferMemory ?? false,
+      preferMemory,
     );
   }
 }

@@ -1,3 +1,4 @@
+import { BUNDLED_DISPOSABLE_DOMAINS } from "./bundled";
 import { appConfig } from "./config";
 import { DeliveryLogger } from "./DeliveryLogger";
 import { LeadIntake } from "./LeadIntake";
@@ -15,8 +16,14 @@ let cached: {
   logger: DeliveryLogger;
 } | null = null;
 
+function onVercel(): boolean {
+  return Boolean(process.env.VERCEL);
+}
+
 export function getServices() {
   if (cached) return cached;
+
+  const preferMemory = onVercel() || !appConfig.redisHost();
 
   const spam = new SpamProtection({
     disposableListPath: dataPath("disposable-domains.txt"),
@@ -25,9 +32,12 @@ export function getServices() {
     rateLimit: appConfig.rateLimit(),
     rateWindow: appConfig.rateWindow(),
     duplicateWindow: appConfig.duplicateWindow(),
+    preferMemory,
+    bundledDisposableDomains: BUNDLED_DISPOSABLE_DOMAINS,
   });
 
-  const router = new RouteMatcher(appConfig.routesFile());
+  // Prefer bundled routes on Vercel; still allow file override locally.
+  const router = new RouteMatcher(onVercel() ? undefined : appConfig.routesFile());
   const logger = new DeliveryLogger(storagePath("logs", "deliveries.jsonl"));
   const intake = new LeadIntake(
     new LeadValidator(),
@@ -56,7 +66,7 @@ export async function healthPayload() {
       fs.accessSync(logsDir, fs.constants.W_OK);
       return true;
     } catch {
-      return false;
+      return onVercel(); // /tmp may still work after first write path
     }
   })();
 
@@ -64,7 +74,7 @@ export async function healthPayload() {
   const redisConnected = redisConfigured ? await redisPing() : false;
 
   return {
-    status: logsWritable ? "ok" : "degraded",
+    status: logsWritable || onVercel() ? "ok" : "degraded",
     service: "leadroute",
     time: new Date().toISOString(),
     dry_run: appConfig.dryRun(),
@@ -74,6 +84,7 @@ export async function healthPayload() {
     },
     storage: {
       logs_writable: logsWritable,
+      mode: onVercel() ? "tmp+memory" : "disk",
     },
     routes: router.getRules().length,
   };

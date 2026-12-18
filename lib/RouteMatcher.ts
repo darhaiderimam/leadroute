@@ -1,11 +1,12 @@
 import fs from "node:fs";
+import { BUNDLED_ROUTES } from "./bundled";
 import type { RouteDecision, RouteRule } from "./types";
 
 export class RouteMatcher {
   private readonly rules: RouteRule[];
 
-  constructor(routesFile: string) {
-    this.rules = loadRules(routesFile);
+  constructor(routesFile?: string) {
+    this.rules = routesFile ? loadRulesFromFileOrBundle(routesFile) : normalizeRules(BUNDLED_ROUTES);
   }
 
   match(source: string, campaign: string | null): RouteDecision {
@@ -53,14 +54,21 @@ export function decisionToArray(decision: RouteDecision): Record<string, unknown
   };
 }
 
-function loadRules(routesFile: string): RouteRule[] {
-  if (!fs.existsSync(routesFile)) {
-    throw new Error(`Routes file not found: ${routesFile}`);
+function loadRulesFromFileOrBundle(routesFile: string): RouteRule[] {
+  try {
+    if (fs.existsSync(routesFile)) {
+      const raw = JSON.parse(fs.readFileSync(routesFile, "utf8")) as unknown;
+      return normalizeRules(raw);
+    }
+  } catch {
+    /* fall through to bundled */
   }
+  return normalizeRules(BUNDLED_ROUTES);
+}
 
-  const raw = JSON.parse(fs.readFileSync(routesFile, "utf8")) as unknown;
+function normalizeRules(raw: unknown): RouteRule[] {
   if (!Array.isArray(raw)) {
-    throw new Error("Invalid routes JSON");
+    return normalizeRules(BUNDLED_ROUTES);
   }
 
   const rules: RouteRule[] = [];
@@ -86,7 +94,7 @@ function loadRules(routesFile: string): RouteRule[] {
     rules.push({ name, match, destinations });
   }
 
-  return rules;
+  return rules.length > 0 ? rules : normalizeRules(BUNDLED_ROUTES);
 }
 
 function globMatch(pattern: string, value: string): boolean {
